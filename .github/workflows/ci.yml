@@ -1,0 +1,75 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      RUSTUP_TOOLCHAIN: stable
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - run: cargo fmt --all -- --check
+      - run: cargo test --workspace --locked
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+
+      - name: Install and smoke-test RAMshift
+        shell: bash
+        run: |
+          set -euo pipefail
+          root=$(mktemp -d "$RUNNER_TEMP/ramshift.XXXXXXXX")
+          trap 'rm -rf -- "$root"' EXIT
+          cargo install --locked --path . --root "$root"
+          arena="$root/bin/ramshift"
+          unset TMPDIR CARGO_TARGET_DIR
+
+          "$arena" doctor --json | jq -es '
+            length == 1 and (.[0] | .schema_version == 1 and .ready == true)
+          '
+
+          rc=0
+          "$arena" run -- bash -euc '
+            for dir in "$TMPDIR" "$CARGO_TARGET_DIR"; do
+              findmnt -n -o TARGET,FSTYPE,VFS-OPTIONS -T "$dir"
+              [[ -d "$dir" && -w "$dir" && $(stat -f -c %T -- "$dir") == tmpfs ]]
+            done
+            probe=$(mktemp -- "$CARGO_TARGET_DIR/ci-exec.XXXXXXXX")
+            cleanup() { rm -f -- "$probe"; }
+            trap cleanup EXIT
+            install -m 700 /bin/true "$probe"
+            "$probe"
+            touch -- "$1"
+            exit 37
+          ' smoke "$root/child-ok" || rc=$?
+
+          if [[ ! -f "$root/child-ok" || "$rc" != 37 ]]; then
+            echo "Expected a completed probe and exit 37, got exit $rc." >&2
+            exit 1
+          fi
+
+          bash tests/workspaces.sh "$arena"
+          mkdir -p "$root/demo/src"
+          cd "$root/demo"
+          printf '[package]\nname="demo"\nversion="0.1.0"\nedition="2021"\n' >Cargo.toml
+          printf 'fn main(){println!("ok");}\n#[test] fn addition(){assert_eq!(2+2,4);}\n' >src/main.rs
+          eval "$("$arena" init)"
+          [[ $(type -t cargo) == function ]]
+          cargo build --offline
+          cargo test --offline
+          sed -i 's/2+2,4/2+2,5/' src/main.rs
+          rc=0
+          cargo test --offline >"$root/red.log" 2>&1 || rc=$?
+          [[ "$rc" == 101 ]] && grep -q '1 failed' "$root/red.log" || exit 1
+          ramshift_off
+          "$arena" prune | grep -F 'Would remove'
+          "$arena" prune --apply
+          [[ $(./target/debug/demo) == ok ]]

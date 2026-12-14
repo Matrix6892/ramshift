@@ -1,0 +1,97 @@
+{
+  "ramshift": "0.1.0-rc.4",
+  "date_utc": "2026-12-14",
+  "toolchain": "Linux x86_64 7.3.6-2-default, Cargo 1.100.1",
+  "source_sha256": "1c4f1f2019a5362ca598c684a60895f3f7d396dd941b0bc6f1cbdcef11862f96",
+  "binary_archive_sha256": "8f324c4c0461b6e23bb6bfd3e9e2b253d378fb5f8e9a97254af303ed8237d898",
+  "method": "One clean extraction per mode. cargo build --quiet --frozen once plus 5 warm builds, then cargo test --workspace --frozen --quiet. Two CPUs, two jobs, 4 GiB address-space limit per process. Incremental and dev/test debug off. Both target and arena on tmpfs. Allocated blocks counted separately after tests, hard links may overlap. No peak RSS or HDD speed measurement.",
+  "modes": {
+    "cargo": {
+      "first_ms": 19072.062,
+      "warm_ms": [
+        45.391,
+        45.386,
+        45.564,
+        45.585,
+        45.641
+      ],
+      "warm_median_ms": 45.564,
+      "target_bytes": 140558336,
+      "ramshift_bytes": 0
+    },
+    "ramshift init": {
+      "first_ms": 20217.675,
+      "warm_ms": [
+        48.516,
+        47.813,
+        48.755,
+        47.618,
+        47.54
+      ],
+      "warm_median_ms": 47.813,
+      "target_bytes": 3481600,
+      "ramshift_bytes": 140566528
+    },
+    "ramshift init --lite": {
+      "first_ms": 39519.732,
+      "warm_ms": [
+        153.046,
+        146.971,
+        153.611,
+        179.339,
+        167.423
+      ],
+      "warm_median_ms": 153.611,
+      "target_bytes": 140558336,
+      "ramshift_bytes": 0
+    }
+  },
+  "timing_method": "Separate timing run from fresh archives. Warm build is median of 9 runs per mode without edits. First one clean build in each mode, then three-way round robin rotating the first mode for every round. Same host, taskset 3,4 and profile. The first sequential runs are retained in modes for transparency. Use interleaved for the site timing table. No measurements of disk throughput.",
+  "interleaved": {
+    "cargo": {
+      "first_ms": 22909.558,
+      "warm_ms": [
+        45.895,
+        46.153,
+        45.836,
+        66.211,
+        66.033,
+        66.515,
+        69.801,
+        69.963,
+        69.265
+      ],
+      "warm_median_ms": 66.211
+    },
+    "ramshift init": {
+      "first_ms": 25250.938,
+      "warm_ms": [
+        47.689,
+        47.998,
+        47.546,
+        72.211,
+        69.506,
+        68.754,
+        70.308,
+        72.883,
+        72.901
+      ],
+      "warm_median_ms": 69.506
+    },
+    "ramshift init --lite": {
+      "first_ms": 14489.955,
+      "warm_ms": [
+        47.064,
+        46.939,
+        46.918,
+        67.674,
+        69.044,
+        72.481,
+        72.513,
+        71.202,
+        67.597
+      ],
+      "warm_median_ms": 67.674
+    }
+  }
+}

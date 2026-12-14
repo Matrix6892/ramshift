@@ -1,0 +1,53 @@
+{
+  "version": "0.1.0-rc.4",
+  "toolchain": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
+  "method": "Linux x86-64. RAMshift tests after changing the name of one unit test per round. Five edits in a single checkout, rotating the first mode. Both fresh and reused Cargo outputs on tmpfs. No network. Two CPUs, two Cargo jobs, 4 GiB address space per process, incremental and test/dev debug disabled. Times include process startup and cleanup. Initial builds excluded from medians. Final negative control in the pool deliberately changed 2+2==4 to 2+2==5 and exited 101.",
+  "commands": {
+    "fresh": "ramshift run -- cargo test --workspace --frozen",
+    "pool": "ramshift run --pool=1 -- cargo test --workspace --frozen",
+    "cargo": "cargo test --workspace --frozen"
+  },
+  "warmup_ms": {
+    "pool": 62545.148,
+    "cargo": 21360.146
+  },
+  "elapsed_ms": {
+    "fresh": [
+      22729.208,
+      21359.092,
+      19261.63,
+      18882.452,
+      23069.693
+    ],
+    "pool": [
+      3819.171,
+      3861.881,
+      3395.374,
+      3423.387,
+      3375.209
+    ],
+    "cargo": [
+      3910.922,
+      3726.787,
+      3505.947,
+      3418.674,
+      3605.614
+    ]
+  },
+  "median_ms": {
+    "fresh": 21359.092,
+    "pool": 3423.387,
+    "cargo": 3605.614
+  },
+  "red_exit": 101,
+  "source_commit": "c7cce25ac919591ed07db2d3fe8b760ebc00c519",
+  "date_utc": "2026-12-14",
+  "probe": "Append #[test] fn agent_probe_0() { assert_eq!(2+2, 4); } to src/main.rs for warmup. Change 0 to 1 through 5, including a newline. Require the renamed probe and 36 existing tests to pass each time.",
+  "order": [
+    "fresh, pool, cargo",
+    "pool, cargo, fresh",
+    "cargo, fresh, pool",
+    "fresh, pool, cargo",
+    "pool, cargo, fresh"
+  ]
+}

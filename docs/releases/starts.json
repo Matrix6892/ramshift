@@ -1,0 +1,19 @@
+{
+  "rc4": {
+    "pairs": 100,
+    "fresh_root_pairs": 50,
+    "shared_root_pairs": 50,
+    "arena_lock_refusals": 93,
+    "returned_expected_status": 107
+  },
+  "rc5": {
+    "pairs": 100,
+    "fresh_root_pairs": 50,
+    "shared_root_pairs": 50,
+    "arena_lock_refusals": 0,
+    "returned_expected_status": 200
+  },
+  "date_utc": "2026-12-14",
+  "method": "Linux x86-64, two CPUs. For each release, synchronize two launchers on a barrier before spawning two separate RAMshift CLI processes with --pool=2 in the same working directory. Repeat 50 times with a fresh arena per pair, then 50 times with a shared arena. Each shell child records its target once in a separate file, checks TMPDIR and exits with 31 or 32. Verify every child exit and marker. Count only arena_lock refusals with no child marker. Other errors invalidate the trial.",
+  "scope": "Allocation stress test only. These were short probes, not 200 Rust builds. The number of overlapping starts depends on scheduling. A long allocation can still cause a refusal."
+}

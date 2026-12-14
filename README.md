@@ -1,8 +1,12 @@
 # RAMshift
 
-[По-русски](README.ru.md) · [Agent guide](skills/ramshift/SKILL.md)
+[Website](https://matrix6892.github.io/ramshift/) · [По-русски](README.ru.md) · [Agent guide](skills/ramshift/SKILL.md) · [Download for Linux x86-64](https://matrix6892.github.io/ramshift/releases/ramshift-0.1.0-rc.5-linux-x86_64.tar.gz) · [SHA-256](https://matrix6892.github.io/ramshift/releases/SHA256SUMS)
 
-Run a Linux build or test with its temporary files in memory. **RAMshift** checks headroom, gives the command a private directory on `tmpfs` (a memory-backed filesystem), then cleans up after it. Use a pool to keep compiled files for the next run in the same checkout.
+**Keep coding while your agents build.** RAMshift gives Rust builds and tests their own directories on `tmpfs`, a Linux filesystem backed by memory. Move temporary writes off a busy disk, reuse compiled dependencies between edits or give two agents separate build directories in the same working copy.
+
+On RAMshift RC4, the median test run after an edit took **3.42 s with a reused slot and 21.36 s with a fresh directory**. Ordinary Cargo with a warm target took 3.61 s. All three used tmpfs. The gain comes from reusing prior work. Try RAMshift when agents usually start clean or the disk slows down during builds. [Commands and five rounds of timings](https://matrix6892.github.io/ramshift/releases/edits.json)
+
+Ask your coding agent [which project would benefit](https://matrix6892.github.io/ramshift/llms.txt) before installing. The prompt requests a read-only assessment.
 
 ## First run
 
@@ -31,6 +35,17 @@ ramshift run --reserve-bytes 536870912 --pool=1 -- cargo test --locked
 
 Run the last command again after an edit. Reusing a target can avoid rebuilding unchanged dependencies. A regular disk-backed Cargo cache can do this too. To measure the effect of RAM, compare equally warm builds with the same compiler settings.
 
+## Two coding agents, one working copy
+
+With Cargo 1.91+, give one of these commands to each agent. Both use the same pool. Each active command gets a different directory for its build and temporary files.
+
+```sh
+ramshift run --pool=2 -- cargo check
+ramshift run --pool=2 -- cargo test
+```
+
+RC5 briefly waits for a simultaneous allocation before starting a command. If you see `arena_lock`, wait until the other allocation finishes. Both agents share source files, CPU and memory. Allow for two builds. Avoid concurrent edits to the same files.
+
 ## Keep using normal Cargo commands
 
 In Bash 4.2+ with Cargo 1.91+, use a trusted executable. Run `ramshift init` first to inspect the shell code.
@@ -47,7 +62,7 @@ Use `ramshift_off` when finished and before switching modes. This session reuses
 
 `cargo clean` handles the normal project directories. Preview the separate RAM cache with `ramshift prune`. After checking the paths, use `ramshift prune --apply` to remove the matching idle slots. Supply the original `--name` for a named pool.
 
-**Migrating from RAM Arena.** The RC4 executable is `ramshift`. Review any existing limits and set them in `~/.config/ramshift/config.toml` or `$XDG_CONFIG_HOME/ramshift/config.toml`. Old caches and configuration are separate. Choose a fresh root and end an old session with `ram_arena_off`.
+**Migrating from RAM Arena.** The executable is `ramshift`. Review any existing limits and set them in `~/.config/ramshift/config.toml` or `$XDG_CONFIG_HOME/ramshift/config.toml`. Old caches and configuration are separate. Choose a fresh root and end an old session with `ram_arena_off`.
 
 ## Where it helps
 

@@ -22,6 +22,8 @@ The default reserve is **64 MiB** (67,108,864 bytes). It is the additional headr
 | `root`, `reserve_bytes` | Selected path when known and the requested number of bytes |
 | `capacity` | Snapshot when available, including `budget_bytes`, `tmpfs_avail_bytes` and either `arena_used_bytes` (exact) or `arena_used_upper_bound_bytes` (conservative estimate in fast mode) |
 
+If two agents call `run` together, they briefly share one allocation lock while choosing their separate directories. Since RC5, `run` retries only that lock for about 100 ms on contention, then reports `arena_lock` if it is still busy. This happens before a child starts. The command itself is never retried. Busy build slots still cause an immediate refusal. `doctor` and `prune` do not wait for the allocation lock.
+
 A ready report does not guarantee that a particular pool slot is free. `run` checks capacity again at allocation. Do not parse the wording of human-readable diagnostics as a machine interface.
 
 ### Automatic memory budget

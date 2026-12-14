@@ -790,3 +790,32 @@ fn budget_below_reserve_refuses_consistently_with_populated_arena() -> Result {
     assert!(!f.path().join("started").exists());
     Ok(())
 }
+
+#[test]
+fn overlapping_allocations_wait_without_rerunning_a_child() -> Result {
+    let f = Fixture::new()?;
+    f.output(&["run", "--", "true"], 0)?;
+    let lock = fs::File::open(f.root().join(".arena.lock"))?;
+    lock.try_lock()?;
+    let args = [
+        "run",
+        "--pool=2",
+        "--",
+        "sh",
+        "-c",
+        "echo started >> starts; exit 37",
+    ];
+    let child = f.cli().args(args).spawn()?;
+    std::thread::sleep(Duration::from_millis(25));
+    drop(lock);
+    let result = child.wait_with_output()?;
+    assert_eq!(result.status.code(), Some(37), "{result:?}");
+    assert_eq!(fs::read_to_string(f.path().join("starts"))?, "started\n");
+
+    let held = fs::File::open(f.root().join(".arena.lock"))?;
+    held.try_lock()?;
+    let refused = f.output(&args, 1)?;
+    assert!(String::from_utf8_lossy(&refused.stderr).contains("arena_lock"));
+    assert_eq!(fs::read_to_string(f.path().join("starts"))?, "started\n");
+    Ok(())
+}

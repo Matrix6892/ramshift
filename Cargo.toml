@@ -2,7 +2,7 @@
 
 [package]
 name = "ramshift"
-version = "0.1.0-rc.4"
+version = "0.1.0-rc.5"
 edition = "2024"
 description = "Run a command with temporary build directories on Linux tmpfs"
 

@@ -17,7 +17,7 @@ use std::{
 enum Check {
     Exact,
     Fast,
-    Locked,
+    Run,
 }
 
 #[derive(Serialize)]
@@ -54,7 +54,7 @@ impl Report {
         self.admission = "unusable_root";
         let (root, stat) = root::choose(cfg, &mounts)?;
         self.root = Some(root.clone());
-        if check != Check::Locked {
+        if check != Check::Run {
             self.admission = "arena_lock";
             drop(existing_lock(&root)?);
         }
@@ -107,20 +107,20 @@ impl Report {
         let mut cfg = config::load().map_err(|e| format!("config: {e}"))?;
         let mounts = fs::read_to_string("/proc/self/mountinfo")?;
         let (root, _) = root::choose(&cfg, &mounts).map_err(|e| format!("unusable_root: {e}"))?;
-        let lock = match existing_lock(&root).map_err(|e| format!("arena_lock: {e}"))? {
-            Some(lock) => lock,
-            None => {
-                // Only the first run needs a preflight before creating the arena and its lock.
-                cfg.root = Some(root.clone());
-                let mut first = Self::empty(reserve);
-                first
-                    .sample(&cfg, Check::Fast)
-                    .map_err(|e| format!("{}: {e}", first.admission))?;
-                private::directory(&root)?;
-                private::try_exclusive(&root.join(".arena.lock"))
-                    .map_err(|e| format!("arena_lock: {e}. Retry when free."))?
-            }
-        };
+        let path = root.join(".arena.lock");
+        let create = fs::symlink_metadata(&path).is_err_and(|e| e.kind() == ErrorKind::NotFound);
+        if create {
+            // Refuse before creating anything. Another first runner may create
+            // the lock concurrently, so contend for it only after preflight.
+            cfg.root = Some(root.clone());
+            let mut first = Self::empty(reserve);
+            first
+                .sample(&cfg, Check::Run)
+                .map_err(|e| format!("{}: {e}", first.admission))?;
+            private::directory(&root)?;
+        }
+        let lock = private::allocation_lock(&path, create)
+            .map_err(|e| format!("arena_lock: {e}. Retry after the current allocation."))?;
         let report = Self::under_lock(&root, reserve)?;
         report.show_warnings();
         let jobs = report.capacity.ok_or("missing capacity")?.cargo_jobs;
@@ -134,7 +134,7 @@ impl Report {
         }
         cfg.root = Some(path.to_owned());
         let mut info = Self::empty(reserve);
-        info.sample(&cfg, Check::Locked)
+        info.sample(&cfg, Check::Run)
             .map_err(|e| format!("{}: {e}", info.admission))?;
         Ok(info)
     }
